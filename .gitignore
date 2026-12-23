@@ -1,0 +1,9 @@
+# OS & editor files
+Thumbs.db
+.DS_Store
+
+# Logisim backup files
+*.circ~
+
+# Uncomment the line below if you do NOT want to upload the saved Canvas page:
+# Project_Requirements/

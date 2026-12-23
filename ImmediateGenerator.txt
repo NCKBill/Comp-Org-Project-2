@@ -1,0 +1,68 @@
+# ImmediateGenerator Test Vectors
+# Test selection strategy:
+#   1. Nominal cases: every ImmSrc mode (00=I-type, 01=S-type, 10=B-type, 11=reserved)
+#      with typical positive, negative, and zero immediates.
+#   2. Edge cases: exact min/max signed immediates for I/S (-2048/+2047) and B (-4096/+4094),
+#      required B-type offsets (+8, -4, -16), isolated bit-field checks (e.g. instr[7]->imm[11],
+#      S-type split fields), non-zero unused instruction bits, and reserved ImmSrc=11.
+#   3. Random cases: pseudo-random 32-bit instructions across all four ImmSrc values.
+instruction[32] ImmSrc[2] immediate[32]
+
+# === NOMINAL CASES ===
+0x00008113 00 0x00000000 # I-type: imm = 0
+0x00508113 00 0x00000005 # I-type: imm = +5
+0x02A08113 00 0x0000002A # I-type: imm = +42
+0xFFF08113 00 0xFFFFFFFF # I-type: imm = -1
+0xF9C08113 00 0xFFFFFF9C # I-type: imm = -100
+0x0030A023 01 0x00000000 # S-type: imm = 0
+0x0030A223 01 0x00000004 # S-type: imm = +4
+0x0430A023 01 0x00000040 # S-type: imm = +64
+0xFE30AFA3 01 0xFFFFFFFF # S-type: imm = -1
+0xFE30AA23 01 0xFFFFFFF4 # S-type: imm = -12
+0x00208063 10 0x00000000 # B-type: offset = 0 (self-loop)
+0x00208463 10 0x00000008 # B-type: offset = +8 (required)
+0xFE208EE3 10 0xFFFFFFFC # B-type: offset = -4 (required)
+0xFE2088E3 10 0xFFFFFFF0 # B-type: offset = -16 (required)
+0x02208063 10 0x00000020 # B-type: offset = +32
+0xFC2080E3 10 0xFFFFFFC0 # B-type: offset = -64
+0x00000000 11 0x00000000 # Reserved ImmSrc=11: all zeros
+0x00500093 11 0x00000000 # Reserved ImmSrc=11: valid addi ignored -> 0
+
+# === EDGE CASES ===
+0x7FF08113 00 0x000007FF # I-type max: +2047 (0x000007FF)
+0x80008113 00 0xFFFFF800 # I-type min: -2048 (0xFFFFF800)
+0x000FFFFF 00 0x00000000 # I-type: lower 20 bits all 1s, imm=0
+0x800FFFFF 00 0xFFFFF800 # I-type: sign bit only (min -2048) with noisy lower bits
+0x7E30AFA3 01 0x000007FF # S-type max: +2047 (0x000007FF)
+0x8030A023 01 0xFFFFF800 # S-type min: -2048 (0xFFFFF800)
+0x0030AFA3 01 0x0000001F # S-type: lower 5 bits only (instr[11:7]=11111 -> +31)
+0x0230A023 01 0x00000020 # S-type: bit 5 only (instr[25]=1 -> +32)
+0x01FFF07F 01 0x00000000 # S-type: non-imm bits all 1s, imm=0
+0x7E208FE3 10 0x00000FFE # B-type max: +4094 (0x00000FFE)
+0x80208063 10 0xFFFFF000 # B-type min: -4096 (0xFFFFF000)
+0x00208163 10 0x00000002 # B-type smallest positive: +2 (instr[8]=1)
+0xFE208FE3 10 0xFFFFFFFE # B-type smallest negative: -2
+0x002080E3 10 0x00000800 # B-type isolated bit 11: +2048 (instr[7]=1 -> imm[11])
+0x02208063 10 0x00000020 # B-type isolated bit 5: +32 (instr[25]=1 -> imm[5])
+0x802080E3 10 0xFFFFF800 # B-type sign + bit 11=1 -> -2048
+0x01FFF07F 10 0x00000000 # B-type: non-imm bits all 1s, imm=0
+0xFFFFFFFF 11 0x00000000 # Reserved ImmSrc=11: all ones -> 0
+0x80000000 11 0x00000000 # Reserved ImmSrc=11: MSB=1 -> 0
+
+# === RANDOM CASES ===
+0x7E702BD3 00 0x000007E7 # random #1 (ImmSrc=00)
+0xEAF87963 01 0xFFFFFEB2 # random #2 (ImmSrc=01)
+0x309021AD 10 0x00000B02 # random #3 (ImmSrc=10)
+0x174D1EED 11 0x00000000 # random #4 (ImmSrc=11)
+0x847AE8AF 00 0xFFFFF847 # random #5 (ImmSrc=00)
+0x370A0745 01 0x0000036E # random #6 (ImmSrc=01)
+0x7A3806D6 10 0x00000FAC # random #7 (ImmSrc=10)
+0x851CD0E7 11 0x00000000 # random #8 (ImmSrc=11)
+0x8BA901B9 00 0xFFFFF8BA # random #9 (ImmSrc=00)
+0x26EFE80B 01 0x00000270 # random #10 (ImmSrc=01)
+0xA49567D3 10 0xFFFFFA4E # random #11 (ImmSrc=10)
+0x625DA021 11 0x00000000 # random #12 (ImmSrc=11)
+0x18758A1D 00 0x00000187 # random #13 (ImmSrc=00)
+0xD862699E 01 0xFFFFFD93 # random #14 (ImmSrc=01)
+0xA9A50186 10 0xFFFFFA82 # random #15 (ImmSrc=10)
+0x2A316487 11 0x00000000 # random #16 (ImmSrc=11)
